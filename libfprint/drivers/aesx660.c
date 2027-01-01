@@ -318,6 +318,7 @@ process_stripe_data (FpiSsm *ssm, FpiDeviceAesX660 *self,
   return 0;
 }
 
+/* Finish a swipe: assemble and report the image, or ask for a retry if too short. */
 static void
 capture_set_idle_cmd_cb (FpiUsbTransfer *transfer, FpDevice *device,
                          gpointer user_data, GError *error)
@@ -522,6 +523,7 @@ enum activate_states {
   ACTIVATE_NUM_STATES,
 };
 
+/* Check the ID reply and pick the next init table (the ID entry's own, if set). */
 static void
 activate_read_id_cb (FpiUsbTransfer *transfer, FpDevice *device,
                      gpointer user_data, GError *error)
