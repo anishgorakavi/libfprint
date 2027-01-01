@@ -23,6 +23,7 @@
 #include "aeslib.h"
 #include "aesx660.h"
 #include "aes2660.h"
+#include "aes2665.h"
 
 #define FRAME_WIDTH 192
 #define IMAGE_WIDTH (FRAME_WIDTH + (FRAME_WIDTH / 2))
@@ -44,6 +45,7 @@ static struct fpi_frame_asmbl_ctx assembling_ctx = {
 
 static const FpIdEntry id_table[] = {
   { .vid = 0x08ff,  .pid = 0x2660, },
+  { .vid = 0x08ff,  .pid = 0x2665,  .driver_data = 1 },
   { .vid = 0x08ff,  .pid = 0x2680, },
   { .vid = 0x08ff,  .pid = 0x2681, },
   { .vid = 0x08ff,  .pid = 0x2682, },
@@ -91,6 +93,10 @@ fpi_device_aes2660_class_init (FpiDeviceAes2660Class *klass)
   aes_class->init_seqs_len[0] = G_N_ELEMENTS (aes2660_init_1);
   aes_class->init_seqs[1] = aes2660_init_2;
   aes_class->init_seqs_len[1] = G_N_ELEMENTS (aes2660_init_2);
+  aes_class->alt_init_seqs[0] = aes2665_init_1;
+  aes_class->alt_init_seqs_len[0] = G_N_ELEMENTS (aes2665_init_1);
+  aes_class->alt_init_seqs[1] = aes2665_init_2;
+  aes_class->alt_init_seqs_len[1] = G_N_ELEMENTS (aes2665_init_2);
   aes_class->start_imaging_cmd = (unsigned char *) aes2660_start_imaging_cmd;
   aes_class->start_imaging_cmd_len = sizeof (aes2660_start_imaging_cmd);
   aes_class->assembling_ctx = &assembling_ctx;

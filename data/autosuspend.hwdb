@@ -41,6 +41,7 @@ usb:v08FFp2810*
 
 # Supported by libfprint driver aes2660
 usb:v08FFp2660*
+usb:v08FFp2665*
 usb:v08FFp2680*
 usb:v08FFp2681*
 usb:v08FFp2682*

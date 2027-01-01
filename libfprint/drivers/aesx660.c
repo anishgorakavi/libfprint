@@ -52,6 +52,7 @@ static void complete_deactivation (FpImageDevice *dev);
 #define ID_LEN 8
 #define INIT_LEN 4
 #define CALIBRATE_DATA_LEN 4
+#define AESX660_MIN_FRAMES 10
 #define FINGER_DET_DATA_LEN 4
 
 FP_GNUC_ACCESS (read_only, 3, 4)
@@ -317,6 +318,7 @@ process_stripe_data (FpiSsm *ssm, FpiDeviceAesX660 *self,
   return 0;
 }
 
+/* Finish a swipe: assemble and report the image, or ask for a retry if too short. */
 static void
 capture_set_idle_cmd_cb (FpiUsbTransfer *transfer, FpDevice *device,
                          gpointer user_data, GError *error)
@@ -328,16 +330,25 @@ capture_set_idle_cmd_cb (FpiUsbTransfer *transfer, FpDevice *device,
 
   if (!error)
     {
-      FpImage *img;
+      /* A finger that barely touched the sensor gives only a few frames, and
+       * minutiae detection crashes on the resulting sliver of an image. */
+      if (priv->strips_len < AESX660_MIN_FRAMES)
+        {
+          fpi_image_device_retry_scan (dev, FP_DEVICE_RETRY_TOO_SHORT);
+        }
+      else
+        {
+          FpImage *img;
 
-      priv->strips = g_slist_reverse (priv->strips);
-      img = fpi_assemble_frames (cls->assembling_ctx, priv->strips);
-      img->flags |= FPI_IMAGE_PARTIAL;
+          priv->strips = g_slist_reverse (priv->strips);
+          img = fpi_assemble_frames (cls->assembling_ctx, priv->strips);
+          img->flags |= FPI_IMAGE_PARTIAL;
+          fpi_image_device_image_captured (dev, img);
+        }
       g_slist_foreach (priv->strips, (GFunc) g_free, NULL);
       g_slist_free (priv->strips);
       priv->strips = NULL;
       priv->strips_len = 0;
-      fpi_image_device_image_captured (dev, img);
       fpi_image_device_report_finger_status (dev, FALSE);
       fpi_ssm_mark_completed (transfer->ssm);
     }
@@ -512,6 +523,7 @@ enum activate_states {
   ACTIVATE_NUM_STATES,
 };
 
+/* Check the ID reply and pick the next init table (the ID entry's own, if set). */
 static void
 activate_read_id_cb (FpiUsbTransfer *transfer, FpDevice *device,
                      gpointer user_data, GError *error)
@@ -546,8 +558,16 @@ activate_read_id_cb (FpiUsbTransfer *transfer, FpDevice *device,
   switch (priv->init_seq_idx)
     {
     case 0:
-      priv->init_seq = cls->init_seqs[0];
-      priv->init_seq_len = cls->init_seqs_len[0];
+      if (fpi_device_get_driver_data (device))
+        {
+          priv->init_seq = cls->alt_init_seqs[0];
+          priv->init_seq_len = cls->alt_init_seqs_len[0];
+        }
+      else
+        {
+          priv->init_seq = cls->init_seqs[0];
+          priv->init_seq_len = cls->init_seqs_len[0];
+        }
       priv->init_seq_idx = 1;
       priv->init_cmd_idx = 0;
       /* Do calibration only after 1st init sequence */
@@ -555,8 +575,16 @@ activate_read_id_cb (FpiUsbTransfer *transfer, FpDevice *device,
       break;
 
     case 1:
-      priv->init_seq = cls->init_seqs[1];
-      priv->init_seq_len = cls->init_seqs_len[1];
+      if (fpi_device_get_driver_data (device))
+        {
+          priv->init_seq = cls->alt_init_seqs[1];
+          priv->init_seq_len = cls->alt_init_seqs_len[1];
+        }
+      else
+        {
+          priv->init_seq = cls->init_seqs[1];
+          priv->init_seq_len = cls->init_seqs_len[1];
+        }
       priv->init_seq_idx = 2;
       priv->init_cmd_idx = 0;
       fpi_ssm_next_state (transfer->ssm);
