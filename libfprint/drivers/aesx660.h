@@ -53,6 +53,9 @@ struct _FpiDeviceAesX660Class
 
   struct aesX660_cmd         *init_seqs[2];
   gsize                       init_seqs_len[2];
+  /* Used instead of init_seqs when the ID table sets driver_data */
+  struct aesX660_cmd         *alt_init_seqs[2];
+  gsize                       alt_init_seqs_len[2];
   guint8                     *start_imaging_cmd;
   gsize                       start_imaging_cmd_len;
   struct fpi_frame_asmbl_ctx *assembling_ctx;
